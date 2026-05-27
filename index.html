@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Love</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #04080F;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="heartCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Handle resizing for mobile screens and desktop
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const numRings = 18;
+        const twistFactor = 1.2;
+        const heartBeatSpeed = 3.0;
+        let masterTime = 0.0;
+
+        // Mathematical Heart Path Generator
+        function getHeartPoint(theta, scale, rotationAngle) {
+            // Standard parametric heart formulas
+            let hx = 16 * Math.pow(Math.sin(theta), 3);
+            let hy = 13 * Math.cos(theta) - 5 * Math.cos(2*theta) - 2 * Math.cos(3*theta) - Math.cos(4*theta);
+            
+            // Invert Y because canvas coordinates go downwards
+            hy = -hy;
+
+            // Apply scale
+            hx *= scale;
+            hy *= scale;
+
+            // Apply 2D Rotation matrix
+            const rx = hx * Math.cos(rotationAngle) - hy * Math.sin(rotationAngle);
+            const ry = hx * Math.sin(rotationAngle) + hy * Math.cos(rotationAngle);
+
+            return { x: rx, y: ry };
+        }
+
+        function animate() {
+            // Clear screen with the deep background color
+            ctx.fillStyle = '#04080F';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Move origin to the absolute center of the viewport
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2 + 30; // Slight visual offset
+
+            // Base responsiveness scaling multiplier based on screen size
+            const responsiveness = Math.min(canvas.width, canvas.height) / 800;
+
+            // Draw from outermost ring to innermost ring
+            for (let r = numRings; r > 0; r--) {
+                
+                // 1. Calculations for sizing/pulsing
+                const baseScale = (3.5 + (r * 0.95)) * responsiveness;
+                const pulse = Math.sin(masterTime * heartBeatSpeed + (r * 0.15)) * 0.3 * responsiveness;
+                const currentScale = baseScale + pulse;
+
+                // 2. Wave rotation calculation
+                const wave = Math.sin(masterTime * 2.0 + (r * 0.25));
+                const currentRotation = wave * twistFactor * 0.4;
+
+                // 3. Dynamic Neon Coloring
+                const hue = 340 + ((r / numRings) * 15); // Shifts across vibrant pinks/reds
+                const lightness = 40 + ((r / numRings) * 20); // Inner rings darker, outer rings glow brighter
+
+                ctx.beginPath();
+                
+                // Trace the heart loop
+                for (let i = 0; i <= 100; i++) {
+                    const theta = (i * 3.6) * Math.PI / 180;
+                    const point = getHeartPoint(theta, currentScale, currentRotation);
+
+                    if (i === 0) {
+                        ctx.moveTo(centerX + point.x, centerY + point.y);
+                    } else {
+                        ctx.lineTo(centerX + point.x, centerY + point.y);
+                    }
+                }
+
+                ctx.closePath();
+                
+                // Styling the lines for that glowing neon look
+                ctx.strokeStyle = `hsl(${hue}, 100%, ${lightness}%)`;
+                ctx.lineWidth = 2.5;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = `hsl(${hue}, 100%, 50%)`;
+                ctx.stroke();
+            }
+
+            masterTime += 0.025;
+            requestAnimationFrame(animate);
+        }
+
+        // Start the animation loop
+        animate();
+    </script>
+</body>
+</html>
